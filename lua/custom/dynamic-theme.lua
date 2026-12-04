@@ -7,18 +7,6 @@ local M = {}
 local accent -- last synced accent colour, reused when NeoColumn redraws
 
 ----------------------------------------------------------------------
--- Terminal Cursor
-----------------------------------------------------------------------
-
-local function osc12(hex)
-  io.write(string.format('\027]12;%s\007', hex))
-end
-
-local function osc112_reset()
-  io.write '\027]112\007'
-end
-
-----------------------------------------------------------------------
 -- Highlight Helpers
 ----------------------------------------------------------------------
 
@@ -28,7 +16,7 @@ end
 
 local function hex_from_hl(name)
   local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
-  return hex_from_value(hl.bg or hl.fg)
+  return hex_from_value(hl.fg or hl.bg)
 end
 
 local function normal_bg()
@@ -99,9 +87,33 @@ end
 -- Cursor Colour
 ----------------------------------------------------------------------
 
+-- Neovim only recolours the terminal cursor if 'guicursor' names a highlight
+-- group. We keep whatever shapes/blink settings are already configured and
+-- append `-Cursor` to every entry. Neovim then sends the group's bg to the
+-- terminal and restores the terminal's own colour on exit/suspend.
+local default_guicursor = vim.o.guicursor
+
+local function with_cursor_group(guicursor)
+  if guicursor == '' then
+    return guicursor
+  end
+
+  local entries = {}
+
+  for entry in vim.gsplit(guicursor, ',', { plain = true }) do
+    entries[#entries + 1] = entry .. '-Cursor'
+  end
+
+  return table.concat(entries, ',')
+end
+
+local themed_guicursor = with_cursor_group(default_guicursor)
+
 local function sync_cursor_color(colorscheme_name)
   if colorscheme_name == nil or colorscheme_name == 'default' then
-    osc112_reset()
+    -- back to the terminal's own cursor colour, and drop the stale accent
+    vim.o.guicursor = default_guicursor
+    accent = nil
     return
   end
 
@@ -109,7 +121,9 @@ local function sync_cursor_color(colorscheme_name)
 
   if hex then
     accent = hex
-    osc12(hex)
+    vim.o.guicursor = themed_guicursor
+    -- :colorscheme clears Cursor, so it has to be redefined every time
+    vim.api.nvim_set_hl(0, 'Cursor', { bg = hex, fg = normal_bg() })
     sync_visual()
     sync_neocolumn()
   end
@@ -139,15 +153,6 @@ end
 function M.setup()
   local group = vim.api.nvim_create_augroup('DynamicTheme', { clear = true })
 
-  vim.api.nvim_create_autocmd('BufEnter', {
-    group = group,
-    callback = function()
-      if vim.bo.buftype ~= 'terminal' then
-        sync_cursor_color(vim.g.colors_name)
-      end
-    end,
-  })
-
   vim.api.nvim_create_autocmd('ColorScheme', {
     group = group,
     callback = function(ev)
@@ -165,11 +170,6 @@ function M.setup()
     callback = function()
       vim.schedule(sync_neocolumn)
     end,
-  })
-
-  vim.api.nvim_create_autocmd({ 'VimLeavePre', 'VimSuspend' }, {
-    group = group,
-    callback = osc112_reset,
   })
 end
 
@@ -196,23 +196,5 @@ function M.apply_saved_theme()
     run(state.globalAfterCode)
   end
 end
-
-----------------------------------------------------------------------
--- ColorScheme Autocommand
-----------------------------------------------------------------------
-
--- vim.api.nvim_create_autocmd('ColorScheme', {
---   callback = function(ev)
---     if ev.match ~= 'default' then
---       vim.cmd 'syntax on'
---     end
---
---     sync_cursor_color(ev.match)
---
---     vim.schedule(function()
---       sync_cursor_color(ev.match)
---     end)
---   end,
--- })
 
 return M

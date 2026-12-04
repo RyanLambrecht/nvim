@@ -107,6 +107,8 @@ return {
         -- for Java via nvim-jdtls. Install java-test too if you want to run
         -- individual JUnit tests from inside Neovim.
         'java-debug-adapter',
+
+        'codelldb',
       },
     }
 
@@ -156,6 +158,19 @@ return {
         detached = vim.fn.has 'win32' == 0,
       },
     }
+    dap.configurations.c = {
+      {
+        name = 'Launch executable',
+        type = 'codelldb',
+        request = 'launch',
+        program = function()
+          return vim.fn.input('Executable: ', vim.fn.getcwd() .. '/', 'file')
+        end,
+        cwd = '${workspaceFolder}',
+        stopOnEntry = false,
+      },
+    }
+    dap.configurations.cpp = dap.configurations.c
 
     -- Swift / Xcode debugging via xcodebuild.nvim
     local ok, xcodebuild = pcall(require, 'xcodebuild.integrations.dap')

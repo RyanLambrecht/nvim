@@ -1,12 +1,8 @@
-local opens_dir = vim.fn.argc(-1) > 0 and vim.fn.isdirectory(vim.fn.argv(0)) == 1
-
 ---@type LazySpec
 return {
   {
     'stevearc/oil.nvim',
-    -- lazy = false,
-    lazy = not opens_dir,
-    event = 'VeryLazy', -- only matters when lazy = true
+    lazy = false,
     dependencies = { 'nvim-tree/nvim-web-devicons' },
     opts = {
       default_file_explorer = true,
@@ -41,7 +37,7 @@ return {
         ['<C-k>'] = false,
         ['<C-l>'] = false,
         ['<C-x>'] = 'actions.close',
-        ['<localleader>r'] = 'actions.refresh',
+        -- ['<localleader>r'] = 'actions.refresh',
         ['<localleader>o'] = {
           callback = function()
             local dir = require('oil').get_current_dir()
@@ -81,6 +77,43 @@ return {
           end,
           desc = 'Oil: open terminal in current dir',
         },
+        ['<localleader>g'] = {
+          callback = function()
+            local dir = require('oil').get_current_dir()
+            if not dir then
+              vim.notify('Oil: no current directory', vim.log.levels.WARN)
+              return
+            end
+            Snacks.picker.grep { cwd = dir }
+          end,
+          desc = 'Oil: grep in current dir',
+        },
+
+        -- Sorting
+        ['<localleader>sn'] = {
+          callback = function()
+            require('oil').set_sort { { 'type', 'asc' }, { 'name', 'asc' } }
+          end,
+          desc = 'Oil: sort by name',
+        },
+        ['<localleader>sm'] = {
+          callback = function()
+            require('oil').set_sort { { 'type', 'asc' }, { 'mtime', 'desc' } }
+          end,
+          desc = 'Oil: sort by modified (newest first)',
+        },
+        ['<localleader>ss'] = {
+          callback = function()
+            require('oil').set_sort { { 'type', 'asc' }, { 'size', 'desc' } }
+          end,
+          desc = 'Oil: sort by size (largest first)',
+        },
+        ['<localleader>sc'] = {
+          callback = function()
+            require('oil').set_sort { { 'type', 'asc' }, { 'ctime', 'desc' } }
+          end,
+          desc = 'Oil: sort by created (newest first)',
+        },
       },
     },
     keys = {
@@ -94,6 +127,7 @@ return {
     opts = {
       spec = {
         { '<localleader>v', group = 'vsplit' },
+        { '<localleader>s', group = 'sort' },
       },
     },
   },

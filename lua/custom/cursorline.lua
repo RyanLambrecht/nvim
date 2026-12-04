@@ -5,8 +5,11 @@ local M = {}
 -----------------------------------------------------------
 
 local ns = vim.api.nvim_create_namespace 'bounded_cursorline'
+local augroup = vim.api.nvim_create_augroup('BoundedCursorline', { clear = true })
 local mark = nil
 local mark_buf = nil
+
+M.enabled = false
 
 -----------------------------------------------------------
 -- Helpers
@@ -44,6 +47,10 @@ end
 local function update()
   clear()
 
+  if not M.enabled then
+    return
+  end
+
   local win = vim.api.nvim_get_current_win()
 
   -- Only show in the active window.
@@ -80,17 +87,50 @@ local function update()
     end_col = #line,
     hl_group = 'CursorLine',
     hl_eol = false,
+    priority = 150, -- below vim.hl.priorities.user (200), which yank highlight uses
   })
   mark_buf = buf
+end
+
+-----------------------------------------------------------
+-- Public API
+-----------------------------------------------------------
+
+function M.enable()
+  M.enabled = true
+  update()
+end
+
+function M.disable()
+  M.enabled = false
+  clear()
+end
+
+function M.toggle()
+  if M.enabled then
+    M.disable()
+  else
+    M.enable()
+  end
+  return M.enabled
 end
 
 -----------------------------------------------------------
 -- Setup
 -----------------------------------------------------------
 
-function M.setup()
+---@param opts? { enabled?: boolean }
+function M.setup(opts)
+  opts = opts or {}
+  if opts.enabled ~= nil then
+    M.enabled = opts.enabled
+  end
+
   -- Disable Neovim's native full-width cursorline.
   vim.opt.cursorline = false
+
+  -- Clearing the group on each setup() call makes it safe to call twice.
+  vim.api.nvim_clear_autocmds { group = augroup }
 
   vim.api.nvim_create_autocmd({
     'CursorMoved',
@@ -99,10 +139,12 @@ function M.setup()
     'BufEnter',
     'ModeChanged',
   }, {
+    group = augroup,
     callback = update,
   })
 
   vim.api.nvim_create_autocmd('WinLeave', {
+    group = augroup,
     callback = clear,
   })
 

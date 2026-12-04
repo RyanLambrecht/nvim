@@ -38,7 +38,7 @@ vim.schedule(function()
 end)
 
 -- Mouse
-vim.o.mouse = ''
+-- vim.o.mouse = ''
 
 -- Folding
 vim.o.foldenable = true

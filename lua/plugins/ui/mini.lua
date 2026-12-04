@@ -76,6 +76,11 @@ return {
       -- - sr)'  - [S]urround [R]eplace [)] [']
       require('mini.surround').setup {
         silent = true,
+        custom_surroundings = {
+          ['('] = { input = { '%(%s*().-()%s*%)' }, output = { left = '(', right = ')' } },
+          ['{'] = { input = { '{%s*().-()%s*}' }, output = { left = '{', right = '}' } },
+          ['['] = { input = { '%[%s*().-()%s*%]' }, output = { left = '[', right = ']' } },
+        },
         mappings = {
           -- add = 'gsa', -- add surrounding (normal + visual)
           -- delete = 'gsd',

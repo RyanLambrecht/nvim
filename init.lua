@@ -33,6 +33,13 @@ require 'autocmd'
 require('custom.dynamic-theme').setup()
 require('custom.dynamic-theme').apply_saved_theme()
 require('custom.cursorline').setup()
+require('custom.render').setup()
+
+-- not needed atm
+
+vim.g.loaded_node_provider = 0
+vim.g.loaded_perl_provider = 0
+vim.g.loaded_ruby_provider = 0
 
 -- experimental ui
 

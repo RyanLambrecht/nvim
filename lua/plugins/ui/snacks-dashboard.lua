@@ -1,24 +1,33 @@
 -- lua/plugins/ui/snacks-dashboard.lua
 
--- Picker that lists directories and :cd's into the selected one.
--- `extra_args` are appended to the fd args (e.g. depth limits).
-local function pick_dir(cwd, title, extra_args)
+-- Plain file picker: opens the selected file, cwd unchanged.
+local function pick_file(cwd, title)
   Snacks.picker.files {
-    cwd = cwd,
-    finder = 'files',
-    args = vim.list_extend({ '--type', 'd' }, extra_args or {}),
+    cwd = vim.fn.expand(cwd),
     title = title,
+  }
+end
+
+-- Same search, but confirm cd's to the selection's location and opens oil there.
+-- File selected -> its parent dir. Directory selected -> that dir.
+local function pick_cd(cwd, title)
+  Snacks.picker.files {
+    cwd = vim.fn.expand(cwd),
+    title = title,
+    args = { '--type', 'd', '--type', 'f' }, -- include dirs so you can pick a folder directly
     confirm = function(picker, item)
       picker:close()
-      local dir = item and Snacks.picker.util.path(item)
-      if dir then
-        vim.cmd.cd(vim.fn.fnameescape(dir))
-        vim.notify('cwd: ' .. vim.fn.getcwd(), vim.log.levels.INFO)
-        -- Opens whatever handles directory buffers (oil, netrw, etc.)
-        vim.schedule(function()
-          vim.cmd.edit '.'
-        end)
+      if not item then
+        return
       end
+      local path = Snacks.picker.util.path(item)
+      local dir = vim.fn.isdirectory(path) == 1 and path or vim.fn.fnamemodify(path, ':h')
+      vim.cmd.cd(vim.fn.fnameescape(dir))
+      vim.notify('cwd: ' .. vim.fn.getcwd(), vim.log.levels.INFO)
+      -- Opens whatever handles directory buffers (oil, netrw, etc.)
+      vim.schedule(function()
+        vim.cmd.edit '.'
+      end)
     end,
   }
 end
@@ -71,19 +80,15 @@ return {
             key = 'p',
             desc = '[⇧] Projects',
             action = function()
-              -- Limit to top-level project dirs: { '--max-depth', '2', '--min-depth', '2' }
-              pick_dir('~/code/', 'Search Projects')
+              pick_file('~/code/', 'Search Project Files')
             end,
           },
           {
             icon = '📁',
             key = 'P',
-            desc = 'Project Files',
+            desc = 'Projects (cd)',
             action = function()
-              Snacks.picker.files {
-                cwd = '~/code/',
-                title = 'Search Project Files',
-              }
+              pick_cd('~/code/', 'Search Projects (cd)')
             end,
             hidden = true,
           },
@@ -92,18 +97,15 @@ return {
             key = 'n',
             desc = '[⇧] Notes',
             action = function()
-              pick_dir('~/notes/', 'Search Note Directories')
+              pick_file('~/notes/', 'Search Note Files')
             end,
           },
           {
             icon = '📄',
             key = 'N',
-            desc = 'Note Files',
+            desc = 'Notes (cd)',
             action = function()
-              Snacks.picker.files {
-                cwd = '~/notes/',
-                title = 'Search Note Files',
-              }
+              pick_cd('~/notes/', 'Search Notes (cd)')
             end,
             hidden = true,
           },
@@ -142,12 +144,17 @@ return {
             desc = '[ ] Find File',
             action = ":lua Snacks.dashboard.pick('files')",
           },
-          -- {
-          --   icon = '󰊄 ',
-          --   key = 'g',
-          --   desc = '[ ] Find Text',
-          --   action = ":lua Snacks.dashboard.pick('live_grep')",
-          -- },
+          {
+            icon = '📖',
+            key = 'o',
+            desc = '[ ] Oracle',
+            action = function()
+              Snacks.picker.grep {
+                cwd = vim.fn.expand '~/notes/',
+                title = 'Oracle (grep notes)',
+              }
+            end,
+          },
           {
             icon = '󰒲 ',
             key = 'L',
@@ -177,16 +184,4 @@ return {
       },
     },
   },
-
-  config = function(_, opts)
-    require('snacks').setup(opts)
-
-    Snacks.toggle
-      .option('colorcolumn', {
-        name = 'Colorcolumn',
-        off = '',
-        on = '80',
-      })
-      :map '<leader>Tc'
-  end,
 }

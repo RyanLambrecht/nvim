@@ -7,6 +7,7 @@ return {
     vim.api.nvim_create_autocmd('User', {
       pattern = 'VeryLazy',
       callback = function()
+        -- p.option('spell', { name = 'Spelling' }):map '<leader>Ts' -- example ptoggle
         Snacks.toggle.option('spell', { name = 'Spelling' }):map '<leader>Ts'
         Snacks.toggle.option('wrap', { name = 'Wrap' }):map '<leader>Tw'
         Snacks.toggle.option('relativenumber', { name = 'Relative Number' }):map '<leader>TL'

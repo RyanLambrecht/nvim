@@ -37,51 +37,9 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
--- 3. PDF compilation for Markdown / LaTeX
-vim.api.nvim_create_autocmd('FileType', {
-  group = config_group,
-  pattern = { 'markdown', 'tex' },
-  callback = function()
-    -- Cross-platform system opener detection (macOS vs. Linux/WSL)
-    local opener = vim.fn.has 'mac' == 1 and 'open' or 'xdg-open'
+-- (PDF rendering lives in lua/custom/render.lua)
 
-    local function render_pdf(out)
-      local file = vim.fn.expand '%:p'
-      local stderr_lines = {}
-
-      vim.fn.jobstart({ 'pandoc', file, '-o', out, '--pdf-engine=xelatex' }, {
-        stderr_buffered = true,
-        on_stderr = function(_, data)
-          if data then
-            for _, line in ipairs(data) do
-              if line ~= '' then
-                table.insert(stderr_lines, line)
-              end
-            end
-          end
-        end,
-        on_exit = function(_, code)
-          if code == 0 then
-            vim.fn.jobstart { opener, out }
-          else
-            local msg = table.concat(stderr_lines, '\n')
-            vim.notify('Pandoc failed:\n' .. msg, vim.log.levels.ERROR)
-          end
-        end,
-      })
-    end
-
-    vim.keymap.set('n', '<localleader>rp', function()
-      render_pdf('/tmp/' .. vim.fn.expand '%:t:r' .. '.pdf')
-    end, { buffer = true, desc = 'Preview as PDF (tmp)' })
-
-    vim.keymap.set('n', '<localleader>rP', function()
-      render_pdf(vim.fn.expand '%:p:r' .. '.pdf')
-    end, { buffer = true, desc = 'Preview as PDF (same dir)' })
-  end,
-})
-
--- 4. Statusline override for non-picker floating windows
+-- 3. Statusline override for non-picker floating windows
 -- Excludes prompt / picker buffers to avoid breaking UI height calculations in snacks.picker
 vim.api.nvim_create_autocmd('WinEnter', {
   group = config_group,
@@ -101,7 +59,7 @@ vim.api.nvim_create_autocmd('WinEnter', {
   end,
 })
 
--- 5. Highlight on yank
+-- 4. Highlight on yank
 vim.api.nvim_create_autocmd('TextYankPost', {
   desc = 'Highlight when yanking text',
   group = config_group,
@@ -110,7 +68,7 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   end,
 })
 
--- 6. Buffer-local color column toggle
+-- 5. Buffer-local color column toggle
 local function toggle_colorcol()
   local cur_cc = vim.opt_local.colorcolumn:get()
 
@@ -126,7 +84,6 @@ end
 vim.keymap.set('n', '<leader>Tc', toggle_colorcol, { desc = 'Toggle color column (80)' })
 
 -- Hypothetically kill stray servers
--- vim.api.nvim_create_autocmd("UILeave", {
 vim.api.nvim_create_autocmd('UILeave', {
   callback = function()
     if #vim.api.nvim_list_uis() == 0 then
@@ -136,6 +93,7 @@ vim.api.nvim_create_autocmd('UILeave', {
     end
   end,
 })
+
 vim.filetype.add {
   extension = {
     gohtml = 'gohtmltmpl',

@@ -51,7 +51,7 @@ return {
     config = function()
       require('cyberdream').setup {
         transparent = true,
-        cache = false,
+        cache = false, -- cant have cause it breaks themery or dynamic theme
         italic_comments = true,
       }
     end,

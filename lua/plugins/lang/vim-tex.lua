@@ -4,6 +4,7 @@ return {
   -- lazy = false, -- vimtex lazy-loads itself via ftplugin; ft= breaks inverse search
   ft = { 'tex', 'bib', 'cls' },
   init = function()
+    vim.g.vimtex_syntax_conceal_disable = 1 -- set before vimtex loads (e.g. in its `init`)
     vim.g.vimtex_matchparen_enabled = 0
     vim.g.vimtex_mappings_prefix = '<localleader>l'
     vim.g.vimtex_view_method = 'skim'
